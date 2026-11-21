@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import waveBg from "@/assets/wave-bg.jpg";
+import preview from "@/assets/course-preview.jpg";
 import { Search, Bell, ChevronDown, BarChart3, HelpCircle, Code2, Moon, ArrowRight, Minus, Plus } from "lucide-react";
 
 export const Route = createFileRoute("/")({
@@ -24,7 +26,7 @@ const courses = [
 function Node({ x, y, w, children, active }: { x: number; y: number; w: number; children: React.ReactNode; active?: boolean }) {
   return (
     <div style={{ left: x, top: y, width: w }}
-      className={`absolute rounded-md border px-3 py-2.5 text-sm ${active ? "border-line-active bg-accent text-accent-foreground" : "border-border bg-card text-card-foreground"}`}>
+      className={`absolute rounded-md border px-3 py-2.5 text-[13px] leading-snug ${active ? "border-line-active bg-accent text-accent-foreground" : "border-border bg-card text-card-foreground"}`}>
       {children}
     </div>
   );
@@ -34,10 +36,10 @@ function Index() {
   const [zoom, setZoom] = useState(100);
   return (
     <div className="flex min-h-screen bg-background text-foreground">
-      <aside className="flex w-[172px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
+      <aside className="flex w-[172px] text-[11px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
         <div className="flex items-center gap-2 px-4 py-4">
-          <div className="grid h-8 w-8 place-items-center rounded-lg bg-primary/30 text-primary font-bold">S</div>
-          <div className="flex-1"><div className="text-sm font-bold text-foreground">Кодспэйс</div><div className="text-[7px] text-muted-foreground">Код. Проекты. Развитие</div></div>
+          <div className="grid h-8 w-8 place-items-center rounded-lg border-2 border-line-active bg-accent/40 text-sm font-bold text-primary">S</div>
+          <div className="flex-1"><div className="text-sm font-bold text-foreground">Кодспэйс</div><div className="whitespace-nowrap text-[6px] text-muted-foreground">Код. Проекты. Развитие</div></div>
           <Moon className="h-3.5 w-3.5 text-line-active" />
         </div>
         <div className="px-4 pt-3 text-[9px] text-muted-foreground">МЕНЮ</div>
@@ -50,7 +52,7 @@ function Index() {
         <ul className="space-y-0.5 px-3 pt-2 text-[10px]">
           {courses.map(([n, c], i) => (
             <li key={n} className={`flex items-center gap-2 rounded-md px-2 py-2 ${i === 0 ? "bg-sidebar-accent text-foreground" : ""}`}>
-              <Code2 className="h-3 w-3 text-primary" /><span className="flex-1 truncate">{n}</span><span className="text-[9px] text-primary">{c}</span>
+              <Code2 className="h-3 w-3 shrink-0 text-primary" /><span className="flex-1 whitespace-nowrap text-[9px]">{n}</span><span className="text-[9px] text-primary">{c}</span>
             </li>
           ))}
         </ul>
@@ -65,11 +67,13 @@ function Index() {
           <div className="flex w-[310px] items-center gap-2 rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground"><Search className="h-3.5 w-3.5" />Поиск курсов и задач...</div>
           <div className="flex-1" />
           <Bell className="h-4 w-4 text-muted-foreground" />
-          <div className="h-6 w-6 rounded-full bg-secondary" />
+          <div className="grid h-6 w-6 place-items-center rounded-full bg-primary text-[10px] text-primary-foreground">А</div>
           <span className="text-xs">Алексей Л.</span><ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
         </header>
 
-        <div className="map-bg relative flex-1">
+        <div className="relative flex-1 bg-background">
+          <img src={waveBg} alt="" className="pointer-events-none absolute inset-x-0 bottom-0 h-[75%] w-full object-cover opacity-45" />
+          <div className="absolute left-[48%] top-[40%] h-40 w-40 -translate-x-1/2 rounded-full bg-line-active/40 blur-3xl" />
           <div className="absolute left-6 top-5 z-10"><h1 className="text-lg font-semibold">Мой прогресс</h1><p className="text-[10px] text-muted-foreground">Карта обучения</p></div>
           <div className="absolute inset-0 origin-top-left" style={{ transform: `scale(${zoom / 100})` }}>
             <svg className="absolute inset-0 h-[600px] w-[850px]" fill="none" strokeWidth="1.5">
@@ -93,15 +97,15 @@ function Index() {
             <span className="absolute left-[700px] top-[62px] text-xs">Junior Developer</span>
             <Node x={64} y={185} w={166}>Основы программирования</Node>
             <Node x={330} y={155} w={128}>Python basics</Node>
-            <Node x={508} y={95} w={207}>Объектно-ориентированное программирование</Node>
+            <Node x={508} y={95} w={208}>Объектно-ориентированное программирование</Node>
             <Node x={300} y={270} w={155} active>Веб-разработка</Node>
             <Node x={87} y={436} w={120}>Алгоритмы</Node>
-            <Node x={412} y={455} w={168}>Frontend frameworks</Node>
+            <Node x={412} y={455} w={170}>Frontend frameworks</Node>
             <Node x={635} y={455} w={158}>Backend services</Node>
             <div className="absolute left-[495px] top-[235px] flex w-[303px] gap-3 rounded-lg border border-border bg-card p-3">
-              <div className="h-24 w-[90px] rounded bg-foreground/90" />
+              <img src={preview} alt="Веб-разработка" className="h-24 w-[74px] rounded object-cover object-top" />
               <div className="flex-1">
-                <div className="font-semibold">Веб-разработка</div>
+                <div className="font-semibold text-[15px]">Веб-разработка</div>
                 <div className="mt-3 text-right text-xs">78%</div>
                 <div className="mt-1 h-1 rounded bg-muted"><div className="h-1 w-[78%] rounded bg-primary" /></div>
                 <button className="mt-3 flex w-full items-center justify-center gap-2 rounded-md bg-primary py-2 text-xs text-primary-foreground">Продолжить <ArrowRight className="h-3.5 w-3.5" /></button>
