@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import waveBg from "@/assets/wave-bg.jpg";
 import preview from "@/assets/course-preview.jpg";
 import { Search, Bell, ChevronDown, BarChart3, HelpCircle, Code2, Moon, ArrowRight, Minus, Plus } from "lucide-react";
@@ -34,8 +34,18 @@ function Node({ x, y, w, children, active }: { x: number; y: number; w: number; 
 
 function Index() {
   const [zoom, setZoom] = useState(100);
+  const [fit, setFit] = useState(1);
+  const [h, setH] = useState(626);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const drag = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    const f = () => { const k = window.innerWidth / 1016; setFit(k); setH(Math.max(626, window.innerHeight / k)); };
+    f(); window.addEventListener("resize", f);
+    return () => window.removeEventListener("resize", f);
+  }, []);
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
+    <div className="h-screen w-screen overflow-hidden bg-background">
+    <div style={{ width: 1016, height: h, transform: `scale(${fit})` }} className="flex origin-top-left shrink-0 overflow-hidden bg-background text-foreground">
       <aside className="flex w-[172px] text-[11px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
         <div className="flex items-center gap-2 px-4 py-4">
           <div className="grid h-8 w-8 place-items-center rounded-lg border-2 border-line-active bg-accent/40 text-sm font-bold text-primary">S</div>
@@ -51,7 +61,7 @@ function Index() {
         <div className="mx-3 mt-2 flex items-center gap-2 rounded-md bg-muted px-2 py-1.5 text-[9px] text-muted-foreground"><Search className="h-3 w-3" />Поиск курса или урока</div>
         <ul className="space-y-0.5 px-3 pt-2 text-[10px]">
           {courses.map(([n, c], i) => (
-            <li key={n} className={`flex items-center gap-2 rounded-md px-2 py-2 ${i === 0 ? "bg-sidebar-accent text-foreground" : ""}`}>
+            <li key={n} className={`flex items-center gap-2 rounded-md px-2 py-[9px] ${i === 0 ? "bg-sidebar-accent text-foreground" : ""}`}>
               <Code2 className="h-3 w-3 shrink-0 text-primary" /><span className="flex-1 whitespace-nowrap text-[9px]">{n}</span><span className="text-[9px] text-primary">{c}</span>
             </li>
           ))}
@@ -71,11 +81,14 @@ function Index() {
           <span className="text-xs">Алексей Л.</span><ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
         </header>
 
-        <div className="relative flex-1 bg-background">
-          <img src={waveBg} alt="" className="pointer-events-none absolute inset-x-0 bottom-0 h-[75%] w-full object-cover opacity-45" />
+        <div className="relative flex-1 cursor-grab touch-none overflow-hidden bg-background active:cursor-grabbing"
+          onPointerDown={(e) => { drag.current = { x: e.clientX - pan.x * fit, y: e.clientY - pan.y * fit }; e.currentTarget.setPointerCapture(e.pointerId); }}
+          onPointerMove={(e) => { if (drag.current) setPan({ x: (e.clientX - drag.current.x) / fit, y: (e.clientY - drag.current.y) / fit }); }}
+          onPointerUp={() => { drag.current = null; }}>
+          <img src={waveBg} alt="" className="pointer-events-none absolute inset-x-0 top-[170px] bottom-0 h-[calc(100%-170px)] w-full object-cover object-top opacity-30 saturate-50" />
           <div className="absolute left-[48%] top-[40%] h-40 w-40 -translate-x-1/2 rounded-full bg-line-active/40 blur-3xl" />
           <div className="absolute left-6 top-5 z-10"><h1 className="text-lg font-semibold">Мой прогресс</h1><p className="text-[10px] text-muted-foreground">Карта обучения</p></div>
-          <div className="absolute inset-0 origin-top-left" style={{ transform: `scale(${zoom / 100})` }}>
+          <div className="absolute inset-0 origin-top-left" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom / 100})` }}>
             <svg className="absolute inset-0 h-[600px] w-[850px]" fill="none" strokeWidth="1.5">
               <g className="stroke-line-active" strokeWidth="2">
                 <path d="M63 113 C55 150 120 170 135 185" />
@@ -114,11 +127,12 @@ function Index() {
           </div>
           <p className="absolute bottom-6 left-6 text-[10px] text-muted-foreground">Перемещайте карту, чтобы изучать связи</p>
           <div className="absolute bottom-4 right-6 flex w-[134px] items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-xs">
-            <button onClick={() => setZoom((z) => Math.max(50, z - 10))}><Minus className="h-3.5 w-3.5" /></button>{zoom}%
-            <button onClick={() => setZoom((z) => Math.min(150, z + 10))}><Plus className="h-3.5 w-3.5" /></button>
+            <button onPointerDown={(e) => e.stopPropagation()} onClick={() => setZoom((z) => Math.max(50, z - 10))}><Minus className="h-3.5 w-3.5" /></button>{zoom}%
+            <button onPointerDown={(e) => e.stopPropagation()} onClick={() => setZoom((z) => Math.min(150, z + 10))}><Plus className="h-3.5 w-3.5" /></button>
           </div>
         </div>
       </main>
+    </div>
     </div>
   );
 }
