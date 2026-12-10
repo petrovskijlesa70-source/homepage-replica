@@ -2003,7 +2003,7 @@ function Dashboard({
                             "Не удалось сохранить прогресс в облако. Он пока сохранён в этом браузере.",
                           )
                         }
-                        canSyncRemote={progressSynced}
+                        canSyncRemote={account.role !== "developer" && progressSynced}
                       />
                     )}
                 </section>
