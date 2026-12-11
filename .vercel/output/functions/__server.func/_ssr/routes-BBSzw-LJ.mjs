@@ -1485,7 +1485,7 @@ var courseFirstLessonExercises = {
 		])
 	}
 };
-// node_modules/.nitro/vite/services/ssr/assets/routes-B4OnJXBY.js
+// node_modules/.nitro/vite/services/ssr/assets/routes-BBSzw-LJ.js
 var lesson01Exercises = {
 	practice: [
 		{
@@ -7037,7 +7037,7 @@ function getCurrentLocalSession() {
 		const parsed = JSON.parse(raw);
 		if (!isRecord(parsed) || !isRecord(parsed["user"])) return null;
 		const { id, email, displayName, role } = parsed["user"];
-		if (typeof id !== "string" || typeof email !== "string" || typeof displayName !== "string" || role !== "learner" && role !== "developer" || role === "developer" && id !== "codespace-developer-demo") return null;
+		if (typeof id !== "string" || typeof email !== "string" || typeof displayName !== "string" || role !== "learner") return null;
 		return { user: {
 			id,
 			email,
@@ -7090,14 +7090,6 @@ async function loginLocalAccount(credentials) {
 	}
 	return saveSession(toSession(user));
 }
-function createLocalDeveloperSession() {
-	return saveSession({ user: {
-		id: "codespace-developer-demo",
-		email: "developer@codespace.local",
-		displayName: "Судейский аккаунт",
-		role: "developer"
-	} });
-}
 function logoutLocalAccount() {
 	getStorage().removeItem(SESSION_KEY);
 }
@@ -7105,7 +7097,6 @@ var localAuthService = {
 	getCurrentSession: async () => getCurrentLocalSession(),
 	register: registerLocalAccount,
 	login: loginLocalAccount,
-	createDeveloperSession: createLocalDeveloperSession,
 	logout: logoutLocalAccount
 };
 async function migrateLocalProgress(userId) {
@@ -7132,8 +7123,7 @@ function toAuthSession(sessionUser) {
 }
 async function getCurrentSupabaseSession() {
 	if (!isSupabaseConfigured || !supabase) return localAuthService.getCurrentSession();
-	const localSession = await localAuthService.getCurrentSession();
-	if (localSession?.user.role === "developer") return localSession;
+	await localAuthService.getCurrentSession();
 	const { data, error } = await supabase.auth.getSession();
 	if (error) throw new Error("Не удалось восстановить сессию. Проверьте подключение и попробуйте снова.");
 	if (!data.session) return null;
@@ -7146,7 +7136,7 @@ async function registerAccount(credentials) {
 	if (displayName.length < 2) throw new Error("Имя должно содержать не менее двух символов.");
 	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Укажите корректный email.");
 	if (credentials.password.length < 8) throw new Error("Пароль должен содержать не менее 8 символов.");
-	if ((await localAuthService.getCurrentSession())?.user.role === "developer") localAuthService.logout();
+	await localAuthService.getCurrentSession();
 	const { data, error } = await supabase.auth.signUp({
 		email,
 		password: credentials.password,
@@ -7162,7 +7152,7 @@ async function registerAccount(credentials) {
 }
 async function loginAccount(credentials) {
 	if (!isSupabaseConfigured || !supabase) return localAuthService.login(credentials);
-	if ((await localAuthService.getCurrentSession())?.user.role === "developer") localAuthService.logout();
+	await localAuthService.getCurrentSession();
 	const email = credentials.email.trim().toLowerCase();
 	const { data, error } = await supabase.auth.signInWithPassword({
 		email,
@@ -7173,10 +7163,6 @@ async function loginAccount(credentials) {
 	return toAuthSession(data.user);
 }
 async function logoutAccount() {
-	if ((await localAuthService.getCurrentSession())?.user.role === "developer") {
-		localAuthService.logout();
-		return;
-	}
 	if (isSupabaseConfigured && supabase) await supabase.auth.signOut();
 	else localAuthService.logout();
 }
@@ -7184,9 +7170,6 @@ var supabaseAuthService = {
 	getCurrentSession: getCurrentSupabaseSession,
 	register: registerAccount,
 	login: loginAccount,
-	createDeveloperSession: () => {
-		return localAuthService.createDeveloperSession();
-	},
 	logout: async () => {
 		await logoutAccount();
 	}
@@ -7344,20 +7327,6 @@ var cssLessonContent = {
 		exercises: lessonCss10Exercises
 	}
 };
-var allLessonExercises = [
-	...Object.values(lesson01Exercises).flat(),
-	...Object.values(lesson02Exercises).flat(),
-	...Object.values(lesson03Exercises).flat(),
-	...Object.values(lesson04Exercises).flat(),
-	...Object.values(lesson05Exercises).flat(),
-	...Object.values(lesson06Exercises).flat(),
-	...Object.values(lesson07Exercises).flat(),
-	...Object.values(lesson08Exercises).flat(),
-	...Object.values(lesson09Exercises).flat(),
-	...Object.values(lesson10Exercises).flat(),
-	...Object.values(cssLessonContent).flatMap(({ exercises }) => Object.values(exercises).flat()),
-	...Object.values(courseFirstLessonExercises).flatMap(({ practice, homework }) => [...practice, ...homework])
-];
 function LessonExercises({ userId, lessonId, mode, exercises, onGoToHomework, canGoToNextLesson, onGoToNextLesson, onExerciseComplete, onExerciseReset, onRemoteSaveError, canSyncRemote }) {
 	const [selectedExerciseIndex, setSelectedExerciseIndex] = (0, import_react.useState)(0);
 	const [answers, setAnswers] = (0, import_react.useState)({});
@@ -8040,28 +8009,6 @@ function AuthScreen({ theme, onToggleTheme, onAuthenticated, initialError }) {
 			setBusy(false);
 		}
 	};
-	const handleDeveloperLogin = () => {
-		try {
-			const developerSession = supabaseAuthService.createDeveloperSession();
-			const progress = loadProgress(void 0, developerSession.user.id);
-			const completedExercises = { ...progress.completedExercises };
-			for (const exercise of allLessonExercises) completedExercises[exercise.id] = { completed: true };
-			if (!saveProgress({
-				...progress,
-				completedExercises,
-				startedCourseIds: courses.map((course) => course.id),
-				selectedCourseId: "web",
-				selectedLessonId: "intro",
-				selectedLessonSection: "practice"
-			}, void 0, developerSession.user.id)) {
-				supabaseAuthService.logout();
-				throw new Error("Не удалось сохранить прогресс демо-аккаунта в браузере.");
-			}
-			onAuthenticated(developerSession);
-		} catch (reason) {
-			setError(reason instanceof Error ? reason.message : "Не удалось открыть демо-аккаунт.");
-		}
-	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
 		className: "theme-auth-screen grid min-h-dvh place-items-center bg-background px-4 py-8 text-foreground",
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
@@ -8150,18 +8097,6 @@ function AuthScreen({ theme, onToggleTheme, onAuthenticated, initialError }) {
 						setMode((current) => current === "login" ? "register" : "login");
 					},
 					children: mode === "login" ? "Создать новый аккаунт" : "У меня уже есть аккаунт"
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "mt-6 border-t border-border pt-5",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-						type: "button",
-						onClick: handleDeveloperLogin,
-						className: "w-full rounded-lg border border-primary/40 px-4 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/10",
-						children: "Открыть судейский аккаунт — все уроки доступны"
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-						className: "mt-2 text-xs leading-relaxed text-muted-foreground",
-						children: "Публичная демонстрационная сессия для проверки платформы. Её прогресс хранится только в этом браузере и не связан с реальными аккаунтами."
-					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 					className: "mt-5 text-xs leading-relaxed text-muted-foreground",
@@ -8259,16 +8194,6 @@ function HelpCenter() {
 						children: isSupabaseConfigured ? "Черновики и выполненные задания сохраняются в аккаунте и синхронизируются через Supabase. Если связь с облаком временно недоступна, приложение покажет уведомление; черновик также остаётся сохранённым в этом браузере. Для синхронизации между устройствами войди в тот же аккаунт." : "Облачная авторизация не настроена: аккаунт и прогресс хранятся только в этом браузере. Для сохранения между устройствами администратору нужно добавить переменные Supabase в настройки сайта."
 					})]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-					className: "rounded-2xl border border-primary/30 bg-primary/5 p-5",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h2", {
-						className: "mb-2 flex items-center gap-2 text-lg font-semibold",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "h-4 w-4 text-primary" }), "Судейский аккаунт для проверки CodeSpace"]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-						className: "text-sm leading-6 text-muted-foreground",
-						children: "На экране входа нажми «Открыть судейский аккаунт — все уроки доступны», чтобы открыть любой курс и урок без прохождения заданий по порядку. Это публичная демо-сессия без доступа к реальным аккаунтам и облачному прогрессу; её состояние хранится отдельно в браузере."
-					})]
-				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 					className: "text-xs leading-5 text-muted-foreground",
 					children: "Совет: проходи задания самостоятельно, а эталонное решение используй для проверки после попытки."
@@ -8280,7 +8205,6 @@ function HelpCenter() {
 function Dashboard({ account, theme, onToggleTheme, onLogout }) {
 	const [initialProgress] = (0, import_react.useState)(() => loadProgress(void 0, account.id));
 	const initialCompletedExerciseIds = new Set(Object.entries(initialProgress.completedExercises).filter(([, result]) => result.completed).map(([exerciseId]) => exerciseId));
-	if (account.role === "developer") for (const exercise of allLessonExercises) initialCompletedExerciseIds.add(exercise.id);
 	const restoredLessonId = initialProgress.selectedLessonId && getAvailableLessonIds(initialCompletedExerciseIds).has(initialProgress.selectedLessonId) ? initialProgress.selectedLessonId : null;
 	const [completedExerciseIds, setCompletedExerciseIds] = (0, import_react.useState)(() => initialCompletedExerciseIds);
 	const [selectedCourseId, setSelectedCourseId] = (0, import_react.useState)(() => initialProgress.selectedCourseId);
@@ -8299,12 +8223,6 @@ function Dashboard({ account, theme, onToggleTheme, onLogout }) {
 	const [progressSyncError, setProgressSyncError] = (0, import_react.useState)("");
 	(0, import_react.useEffect)(() => {
 		let active = true;
-		if (account.role === "developer") {
-			setProgressSynced(true);
-			return () => {
-				active = false;
-			};
-		}
 		loadRemoteProgress(account.id).then((remoteProgress) => {
 			if (!active) return;
 			const nextProgress = remoteProgress ?? loadProgress(void 0, account.id);
@@ -8328,7 +8246,7 @@ function Dashboard({ account, theme, onToggleTheme, onLogout }) {
 		return () => {
 			active = false;
 		};
-	}, [account.id, account.role]);
+	}, [account.id]);
 	(0, import_react.useEffect)(() => {
 		const progress = loadProgress(void 0, account.id);
 		const completedExerciseEntries = Array.from(completedExerciseIds).map((exerciseId) => {
@@ -8340,23 +8258,19 @@ function Dashboard({ account, theme, onToggleTheme, onLogout }) {
 		});
 		const nextProgress = {
 			...progress,
-			completedExercises: account.role === "developer" ? {
-				...progress.completedExercises,
-				...Object.fromEntries(allLessonExercises.map((exercise) => [exercise.id, { completed: true }]))
-			} : Object.fromEntries(completedExerciseEntries),
+			completedExercises: Object.fromEntries(completedExerciseEntries),
 			startedCourseIds,
 			selectedCourseId,
 			selectedLessonId,
 			selectedLessonSection
 		};
 		saveProgress(nextProgress, void 0, account.id);
-		if (account.role !== "developer" && progressSynced) saveRemoteProgress(account.id, nextProgress).then((saved) => {
+		if (progressSynced) saveRemoteProgress(account.id, nextProgress).then((saved) => {
 			if (saved) setProgressSyncError("");
 			else setProgressSyncError("Не удалось сохранить прогресс в облако. Он пока сохранён в этом браузере.");
 		});
 	}, [
 		account.id,
-		account.role,
 		completedExerciseIds,
 		progressSynced,
 		selectedCourseId,
@@ -8653,7 +8567,7 @@ function Dashboard({ account, theme, onToggleTheme, onLogout }) {
 									children: account.displayName
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 									className: "truncate text-[9px] text-muted-foreground",
-									children: account.role === "developer" ? "Доступ ко всем урокам" : account.email
+									children: account.email
 								})]
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
@@ -8747,10 +8661,6 @@ function Dashboard({ account, theme, onToggleTheme, onLogout }) {
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 								className: "text-xs",
 								children: account.displayName
-							}),
-							account.role === "developer" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "rounded bg-primary/10 px-1.5 py-0.5 text-[9px] text-primary",
-								children: "СУДЬЯ"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 								type: "button",

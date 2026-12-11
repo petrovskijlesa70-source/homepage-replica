@@ -1,7 +1,7 @@
 import { _ as createFileRoute, b as useRouter, d as Scripts, f as HeadContent, g as lazyRouteComponent, h as Outlet, m as createRouter, v as createRootRoute, x as require_jsx_runtime, y as Link } from "../_libs/@tanstack/react-router+[...].mjs";
-// node_modules/.nitro/vite/services/ssr/assets/router-DCc8lKCE.js
+// node_modules/.nitro/vite/services/ssr/assets/router-CFMD6fOR.js
 var import_jsx_runtime = require_jsx_runtime();
-var styles_default = "/assets/styles-ucJ2BT7K.css";
+var styles_default = "/assets/styles-DpxbEawC.css";
 function NotFoundComponent() {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 		className: "flex min-h-screen items-center justify-center bg-background px-4",
@@ -92,7 +92,7 @@ function RootShell({ children }) {
 function RootComponent() {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Outlet, {});
 }
-var $$splitComponentImporter = () => import("./routes-B4OnJXBY.mjs");
+var $$splitComponentImporter = () => import("./routes-BBSzw-LJ.mjs");
 var rootRouteChildren = { IndexRoute: createFileRoute("/")({
 	head: () => ({ meta: [{ title: "Кодспэйс — Мой прогресс" }] }),
 	component: lazyRouteComponent($$splitComponentImporter, "component")

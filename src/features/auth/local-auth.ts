@@ -117,10 +117,6 @@ export function getCurrentLocalSession(): AuthSession | null {
     }
     const user = parsed["user"];
     const { id, email, displayName, role } = user;
-    if (id === "codespace-developer-demo" || role === "developer") {
-      getStorage().removeItem(SESSION_KEY);
-      return null;
-    }
     if (
       typeof id !== "string" ||
       typeof email !== "string" ||

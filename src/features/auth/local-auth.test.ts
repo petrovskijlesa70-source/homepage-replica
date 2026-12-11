@@ -73,20 +73,4 @@ describe("local authentication prototype", () => {
     ).toBeUndefined();
   });
 
-  it("clears an existing judge demo session and requires normal authentication", () => {
-    localStorage.setItem(
-      "codespace-local-session-v1",
-      JSON.stringify({
-        user: {
-          id: "codespace-developer-demo",
-          email: "developer@codespace.local",
-          displayName: "Судейский аккаунт",
-          role: "developer",
-        },
-      }),
-    );
-
-    expect(getCurrentLocalSession()).toBeNull();
-    expect(localStorage.getItem("codespace-local-session-v1")).toBeNull();
-  });
 });
