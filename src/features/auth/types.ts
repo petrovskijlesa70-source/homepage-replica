@@ -2,7 +2,7 @@ export type AuthUser = {
   id: string;
   email: string;
   displayName: string;
-  role: "learner" | "developer";
+  role: "learner";
 };
 
 export type AuthSession = {
@@ -24,6 +24,5 @@ export interface AuthService {
   getCurrentSession(): Promise<AuthSession | null>;
   register(credentials: RegisterCredentials): Promise<AuthSession>;
   login(credentials: LoginCredentials): Promise<AuthSession>;
-  createDeveloperSession(): AuthSession;
   logout(): void | Promise<void>;
 }

@@ -16,25 +16,29 @@ vi.mock("./supabase-client", () => ({
 }));
 
 import { supabaseAuthService } from "./supabase-auth";
-import { getCurrentLocalSession } from "./local-auth";
-
-describe("Supabase authentication demo session", () => {
+describe("Supabase authentication", () => {
   beforeEach(() => {
     localStorage.clear();
     getSession.mockReset();
     signOut.mockReset();
   });
 
-  it("restores and signs out of judge mode locally without signing out of Supabase", async () => {
+  it("clears an existing judge session and restores the normal Supabase session", async () => {
     getSession.mockResolvedValue({ data: { session: null }, error: null });
-    const demoSession = supabaseAuthService.createDeveloperSession();
+    localStorage.setItem(
+      "codespace-local-session-v1",
+      JSON.stringify({
+        user: {
+          id: "codespace-developer-demo",
+          email: "developer@codespace.local",
+          displayName: "Судейский аккаунт",
+          role: "developer",
+        },
+      }),
+    );
 
-    expect(getCurrentLocalSession()).toEqual(demoSession);
-    await expect(supabaseAuthService.getCurrentSession()).resolves.toEqual(demoSession);
-    expect(getSession).not.toHaveBeenCalled();
-
-    await supabaseAuthService.logout();
-    expect(signOut).not.toHaveBeenCalled();
-    expect(await supabaseAuthService.getCurrentSession()).toBeNull();
+    await expect(supabaseAuthService.getCurrentSession()).resolves.toBeNull();
+    expect(localStorage.getItem("codespace-local-session-v1")).toBeNull();
+    expect(getSession).toHaveBeenCalledOnce();
   });
 });

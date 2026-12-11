@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { loadProgress, markExerciseComplete } from "../progress/storage/progress-storage";
 import {
   getCurrentLocalSession,
-  createLocalDeveloperSession,
   loginLocalAccount,
   logoutLocalAccount,
   registerLocalAccount,
@@ -74,17 +73,20 @@ describe("local authentication prototype", () => {
     ).toBeUndefined();
   });
 
-  it("persists the public judge demo locally without sharing learner progress", () => {
-    markExerciseComplete(loadProgress(), "learner-exercise");
-    const judgeSession = createLocalDeveloperSession();
+  it("clears an existing judge demo session and requires normal authentication", () => {
+    localStorage.setItem(
+      "codespace-local-session-v1",
+      JSON.stringify({
+        user: {
+          id: "codespace-developer-demo",
+          email: "developer@codespace.local",
+          displayName: "Судейский аккаунт",
+          role: "developer",
+        },
+      }),
+    );
 
-    expect(judgeSession.user.role).toBe("developer");
-    expect(getCurrentLocalSession()).toEqual(judgeSession);
-    expect(
-      loadProgress(undefined, judgeSession.user.id).completedExercises["learner-exercise"],
-    ).toBeUndefined();
-
-    logoutLocalAccount();
     expect(getCurrentLocalSession()).toBeNull();
+    expect(localStorage.getItem("codespace-local-session-v1")).toBeNull();
   });
 });

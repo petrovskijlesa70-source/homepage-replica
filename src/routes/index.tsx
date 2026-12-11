@@ -169,24 +169,6 @@ const cssLessonContent = {
   "css-project": { Theory: LessonCss10Theory, exercises: lessonCss10Exercises },
 } as const;
 
-const allLessonExercises = [
-  ...Object.values(lesson01Exercises).flat(),
-  ...Object.values(lesson02Exercises).flat(),
-  ...Object.values(lesson03Exercises).flat(),
-  ...Object.values(lesson04Exercises).flat(),
-  ...Object.values(lesson05Exercises).flat(),
-  ...Object.values(lesson06Exercises).flat(),
-  ...Object.values(lesson07Exercises).flat(),
-  ...Object.values(lesson08Exercises).flat(),
-  ...Object.values(lesson09Exercises).flat(),
-  ...Object.values(lesson10Exercises).flat(),
-  ...Object.values(cssLessonContent).flatMap(({ exercises }) => Object.values(exercises).flat()),
-  ...Object.values(courseFirstLessonExercises).flatMap(({ practice, homework }) => [
-    ...practice,
-    ...homework,
-  ]),
-];
-
 type LessonSection = "theory" | "practice" | "homework";
 type ExerciseMode = Extract<LessonSection, "practice" | "homework">;
 
@@ -938,36 +920,6 @@ function AuthScreen({
     }
   };
 
-  const handleDeveloperLogin = () => {
-    try {
-      const developerSession = supabaseAuthService.createDeveloperSession();
-      const progress = loadProgress(undefined, developerSession.user.id);
-      const completedExercises = { ...progress.completedExercises };
-      for (const exercise of allLessonExercises) {
-        completedExercises[exercise.id] = { completed: true };
-      }
-      const saved = saveProgress(
-        {
-          ...progress,
-          completedExercises,
-          startedCourseIds: courses.map((course) => course.id),
-          selectedCourseId: "web",
-          selectedLessonId: "intro",
-          selectedLessonSection: "practice",
-        },
-        undefined,
-        developerSession.user.id,
-      );
-      if (!saved) {
-        void supabaseAuthService.logout();
-        throw new Error("Не удалось сохранить прогресс демо-аккаунта в браузере.");
-      }
-      onAuthenticated(developerSession);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Не удалось открыть демо-аккаунт.");
-    }
-  };
-
   return (
     <main className="theme-auth-screen grid min-h-dvh place-items-center bg-background px-4 py-8 text-foreground">
       <button
@@ -1057,20 +1009,6 @@ function AuthScreen({
           {mode === "login" ? "Создать новый аккаунт" : "У меня уже есть аккаунт"}
         </button>
 
-        <div className="mt-6 border-t border-border pt-5">
-          <button
-            type="button"
-            onClick={handleDeveloperLogin}
-            className="w-full rounded-lg border border-primary/40 px-4 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/10"
-          >
-            Открыть судейский аккаунт — все уроки доступны
-          </button>
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-            Публичная демонстрационная сессия для проверки платформы. Её прогресс хранится только в
-            этом браузере и не связан с реальными аккаунтами.
-          </p>
-        </div>
-
         <p className="mt-5 text-xs leading-relaxed text-muted-foreground">
           {isSupabaseConfigured
             ? "Аккаунт и прогресс синхронизируются через Supabase. Пароль не хранится в локальном хранилище приложения."
@@ -1158,19 +1096,6 @@ function HelpCenter() {
           </p>
         </section>
 
-        <section className="rounded-2xl border border-primary/30 bg-primary/5 p-5">
-          <h2 className="mb-2 flex items-center gap-2 text-lg font-semibold">
-            <Sparkles className="h-4 w-4 text-primary" />
-            Судейский аккаунт для проверки CodeSpace
-          </h2>
-          <p className="text-sm leading-6 text-muted-foreground">
-            На экране входа нажми «Открыть судейский аккаунт — все уроки доступны», чтобы открыть
-            любой курс и урок без прохождения заданий по порядку. Это публичная демо-сессия без
-            доступа к реальным аккаунтам и облачному прогрессу; её состояние хранится отдельно в
-            браузере.
-          </p>
-        </section>
-
         <p className="text-xs leading-5 text-muted-foreground">
           Совет: проходи задания самостоятельно, а эталонное решение используй для проверки после
           попытки.
@@ -1197,11 +1122,6 @@ function Dashboard({
       .filter(([, result]) => result.completed)
       .map(([exerciseId]) => exerciseId),
   );
-  if (account.role === "developer") {
-    for (const exercise of allLessonExercises) {
-      initialCompletedExerciseIds.add(exercise.id);
-    }
-  }
   const restoredLessonId =
     initialProgress.selectedLessonId &&
     getAvailableLessonIds(initialCompletedExerciseIds).has(initialProgress.selectedLessonId)
@@ -1233,13 +1153,6 @@ function Dashboard({
 
   useEffect(() => {
     let active = true;
-
-    if (account.role === "developer") {
-      setProgressSynced(true);
-      return () => {
-        active = false;
-      };
-    }
 
     void loadRemoteProgress(account.id)
       .then((remoteProgress) => {
@@ -1291,7 +1204,7 @@ function Dashboard({
     return () => {
       active = false;
     };
-  }, [account.id, account.role]);
+  }, [account.id]);
 
   useEffect(() => {
     const progress = loadProgress(undefined, account.id);
@@ -1302,15 +1215,7 @@ function Dashboard({
 
     const nextProgress = {
       ...progress,
-      completedExercises:
-        account.role === "developer"
-          ? {
-              ...progress.completedExercises,
-              ...Object.fromEntries(
-                allLessonExercises.map((exercise) => [exercise.id, { completed: true as const }]),
-              ),
-            }
-          : Object.fromEntries(completedExerciseEntries),
+      completedExercises: Object.fromEntries(completedExerciseEntries),
       startedCourseIds,
       selectedCourseId,
       selectedLessonId,
@@ -1318,7 +1223,7 @@ function Dashboard({
     };
 
     saveProgress(nextProgress, undefined, account.id);
-    if (account.role !== "developer" && progressSynced) {
+    if (progressSynced) {
       void saveRemoteProgress(account.id, nextProgress).then((saved) => {
         if (saved) {
           setProgressSyncError("");
@@ -1331,7 +1236,6 @@ function Dashboard({
     }
   }, [
     account.id,
-    account.role,
     completedExerciseIds,
     progressSynced,
     selectedCourseId,
@@ -1713,7 +1617,7 @@ function Dashboard({
             <div className="dashboard-sidebar-account-copy min-w-0 flex-1">
               <div className="truncate text-[11px] text-foreground">{account.displayName}</div>
               <div className="truncate text-[9px] text-muted-foreground">
-                {account.role === "developer" ? "Доступ ко всем урокам" : account.email}
+                {account.email}
               </div>
             </div>
             <button
@@ -1791,11 +1695,6 @@ function Dashboard({
                 {account.displayName.slice(0, 1).toLocaleUpperCase()}
               </div>
               <span className="text-xs">{account.displayName}</span>
-              {account.role === "developer" && (
-                <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[9px] text-primary">
-                  СУДЬЯ
-                </span>
-              )}
               <button
                 type="button"
                 onClick={onLogout}
@@ -2003,7 +1902,7 @@ function Dashboard({
                             "Не удалось сохранить прогресс в облако. Он пока сохранён в этом браузере.",
                           )
                         }
-                        canSyncRemote={account.role !== "developer" && progressSynced}
+                        canSyncRemote={progressSynced}
                       />
                     )}
                 </section>

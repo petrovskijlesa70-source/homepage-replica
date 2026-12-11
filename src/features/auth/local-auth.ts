@@ -117,12 +117,15 @@ export function getCurrentLocalSession(): AuthSession | null {
     }
     const user = parsed["user"];
     const { id, email, displayName, role } = user;
+    if (id === "codespace-developer-demo" || role === "developer") {
+      getStorage().removeItem(SESSION_KEY);
+      return null;
+    }
     if (
       typeof id !== "string" ||
       typeof email !== "string" ||
       typeof displayName !== "string" ||
-      (role !== "learner" && role !== "developer") ||
-      (role === "developer" && id !== "codespace-developer-demo")
+      role !== "learner"
     ) {
       return null;
     }
@@ -199,17 +202,6 @@ export async function loginLocalAccount(credentials: LoginCredentials): Promise<
   return saveSession(toSession(user));
 }
 
-export function createLocalDeveloperSession(): AuthSession {
-  return saveSession({
-    user: {
-      id: "codespace-developer-demo",
-      email: "developer@codespace.local",
-      displayName: "Судейский аккаунт",
-      role: "developer",
-    },
-  });
-}
-
 export function logoutLocalAccount(): void {
   getStorage().removeItem(SESSION_KEY);
 }
@@ -227,6 +219,5 @@ export const localAuthService: AuthService = {
   getCurrentSession: async () => getCurrentLocalSession(),
   register: registerLocalAccount,
   login: loginLocalAccount,
-  createDeveloperSession: createLocalDeveloperSession,
   logout: logoutLocalAccount,
 };

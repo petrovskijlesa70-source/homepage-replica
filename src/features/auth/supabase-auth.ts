@@ -41,8 +41,7 @@ function toAuthSession(sessionUser: {
 
 async function getCurrentSupabaseSession(): Promise<AuthSession | null> {
   if (!isSupabaseConfigured || !supabase) return localAuthService.getCurrentSession();
-  const localSession = await localAuthService.getCurrentSession();
-  if (localSession?.user.role === "developer") return localSession;
+  await localAuthService.getCurrentSession();
   const { data, error } = await supabase.auth.getSession();
   if (error) {
     throw new Error("Не удалось восстановить сессию. Проверьте подключение и попробуйте снова.");
@@ -70,8 +69,7 @@ async function registerAccount(credentials: {
     throw new Error("Пароль должен содержать не менее 8 символов.");
   }
 
-  const localSession = await localAuthService.getCurrentSession();
-  if (localSession?.user.role === "developer") localAuthService.logout();
+  await localAuthService.getCurrentSession();
   const { data, error } = await supabase.auth.signUp({
     email,
     password: credentials.password,
@@ -99,8 +97,7 @@ async function loginAccount(credentials: {
     return localAuthService.login(credentials);
   }
 
-  const localSession = await localAuthService.getCurrentSession();
-  if (localSession?.user.role === "developer") localAuthService.logout();
+  await localAuthService.getCurrentSession();
   const email = credentials.email.trim().toLowerCase();
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
@@ -115,11 +112,6 @@ async function loginAccount(credentials: {
 }
 
 async function logoutAccount(): Promise<void> {
-  const localSession = await localAuthService.getCurrentSession();
-  if (localSession?.user.role === "developer") {
-    localAuthService.logout();
-    return;
-  }
   if (isSupabaseConfigured && supabase) {
     await supabase.auth.signOut();
   } else {
@@ -131,9 +123,6 @@ export const supabaseAuthService: AuthService = {
   getCurrentSession: getCurrentSupabaseSession,
   register: registerAccount,
   login: loginAccount,
-  createDeveloperSession: () => {
-    return localAuthService.createDeveloperSession();
-  },
   logout: async () => {
     await logoutAccount();
   },
